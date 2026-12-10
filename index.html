@@ -29,10 +29,17 @@ img{max-width:100%;max-height:240px;object-fit:cover}
 .scan{height:2px;background:#a3222b;animation:s 1s infinite alternate}@keyframes s{from{width:5%}to{width:100%}}
 @media(prefers-reduced-motion){.scan{animation:none}}
 .ag section{border:1px solid #44423c;margin:14px 0;padding:0 12px 12px}.barra{background:#000;color:#d9d3c3;font:18px 'Special Elite';padding:4px 12px;margin:0 -12px 8px;border-left:6px solid #7d1a20}
-.g3,.g5{display:grid;gap:0 14px}.g3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g5{grid-template-columns:repeat(5,1fr)}.atr input{font:26px 'Special Elite';text-align:center}
-.per{display:grid;grid-template-columns:1fr 40px minmax(110px,150px) 70px 80px;gap:6px;align-items:center;padding:2px 0;border-bottom:1px dotted #44423c}
+.g3,.g5{display:grid;gap:0 14px}.g3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g5{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.atr input{font:26px 'Special Elite';text-align:center}
+.per{display:grid;grid-template-columns:1fr 38px 118px 64px 78px;gap:6px;align-items:center;padding:2px 0;border-bottom:1px dotted #44423c}
 .lin{display:grid;grid-template-columns:repeat(var(--c),1fr);gap:6px;margin:3px 0}
-@media(max-width:560px){.per{grid-template-columns:1fr 34px 1fr 56px 66px;font-size:12px}}
+@media(max-width:560px){.per{grid-template-columns:1fr 2fr 80px;grid-template-areas:'n n o' 'a s x';row-gap:2px;padding:8px 0}.per>:nth-child(1){grid-area:n}.per>:nth-child(2){grid-area:a}.per>:nth-child(3){grid-area:s}.per>:nth-child(4){grid-area:x}.per>:nth-child(5){grid-area:o;text-align:right;font-weight:600}}
+.abas{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;background:#101112;padding:8px 0;scrollbar-width:none}.abas button{flex:none;white-space:nowrap;margin:0}
+.ag section{display:none}.ag section.on{display:block}
+.passo{display:grid;grid-template-columns:44px 1fr 44px;gap:4px}.passo input{text-align:center}.passo button{margin:0;padding:0;font-size:20px}
+@media(min-width:900px){main:has(.ag){max-width:1180px}.ag{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;align-items:start}.ag section:nth-child(-n+3){grid-column:1}.ag section:nth-child(4){grid-column:2;grid-row:1/4}.ag section:nth-child(n+5){grid-column:1/-1}}
+.rodapeab{display:flex;gap:8px;margin:10px 0}.rodapeab button{flex:1;margin:0}
+button,input,select{touch-action:manipulation}
+@media(max-width:700px),(pointer:coarse){input,select,textarea{font-size:16px;min-height:44px}button{min-height:44px;padding:8px 14px}}
 body:has(.entrada)::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 3px,#0000000f 3px 4px),radial-gradient(#0000 40%,#000a)}
 .entrada{min-height:85vh;display:grid;place-items:center}
 .painel{position:relative;width:min(400px,100%);box-sizing:border-box;background:#151617;border:1px solid #44423c;padding:32px 28px;text-align:center}
@@ -44,7 +51,7 @@ body:has(.entrada)::before{content:'';position:fixed;inset:0;pointer-events:none
 .nota{font-size:11px;color:#6f6a5e;margin:14px 0 0}.logo{filter:drop-shadow(0 0 14px #a3222b99)}.emblema{display:block;margin:auto;width:auto;max-width:100%;height:170px}
 .rodape{margin-top:24px;padding-top:10px;border-top:1px solid;font-size:13px}.rodape b{font:20px 'Special Elite';color:#2b3a67}
 @media(prefers-reduced-motion){.cursor{animation:none}}
-@media print{.ag{color:#000}.ag input,.ag select,.ag textarea{background:#fff;color:#000;border-color:#999}.barra{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,button,#msg,.adm{display:none}body{background:#fff}.doc{box-shadow:none;margin:0}}
+@media print{.ag{display:block!important}.abas,.rodapeab{display:none}.ag section{display:block!important}.ag{color:#000}.ag input,.ag select,.ag textarea{background:#fff;color:#000;border-color:#999}.barra{print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,button,#msg,.adm{display:none}body{background:#fff}.doc{box-shadow:none;margin:0}}
 </style></head><body><nav id="nav"></nav><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -214,8 +221,13 @@ return filaA=filaA.then(async()=>{await q(sb.from('agentes').update({dados}).eq(
 let ab=0;
 const passo=p=>`<div class="passo"><button type="button" aria-label="Diminuir" onclick="mexe('${p}',-1)">−</button>${inp(p,'number')}<button type="button" aria-label="Aumentar" onclick="mexe('${p}',1)">+</button></div>`;
 function mexe(p,d){const el=document.querySelector(`[data-p="${p}"]`);el.value=(+el.value||0)+d;el.dispatchEvent(new Event('input'));navigator.vibrate?.(8)}
-function aba(i){const ss=document.querySelectorAll('.ag section');ab=Math.max(0,Math.min(ss.length-1,i));ss.forEach((x,j)=>x.classList.toggle('on',j===ab));
-document.querySelectorAll('.abas button').forEach((b,j)=>{b.classList.toggle('on',j===ab);if(j===ab)b.scrollIntoView({inline:'center',block:'nearest'})});scrollTo({top:0})}
+const larga=matchMedia('(min-width:900px)');
+larga.onchange=()=>{if($('.ag'))aba(0)};
+function gruposAba(){const n=document.querySelectorAll('.ag section').length;return larga.matches?[[0,1,2,3],...Array.from({length:n-4},(_,i)=>[i+4])]:Array.from({length:n},(_,i)=>[i])}
+function aba(i){const g=gruposAba(),ss=document.querySelectorAll('.ag section'),bs=document.querySelectorAll('.ag .barra');ab=Math.max(0,Math.min(g.length-1,i));
+ss.forEach((x,j)=>x.classList.toggle('on',g[ab].includes(j)));
+$('#abas').innerHTML=g.map((x,k)=>`<button class="${k===ab?'on':''}" onclick="aba(${k})">${x.length>1?'Ficha':bs[x[0]].textContent}</button>`).join('');
+$('#abas .on').scrollIntoView({inline:'center',block:'nearest'});scrollTo({top:0})}
 function swipe(){let x,y;const el=$('.ag');el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
 el.addEventListener('touchend',e=>{if(e.target.closest('input,textarea,select'))return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>70&&Math.abs(dy)<50)aba(ab+(dx<0?1:-1))},{passive:true})}
 async function fichaAgente(id){A=await q(sb.from('agentes').select().eq('id',id).single());const d=A.dados;
@@ -230,7 +242,7 @@ $('#app').innerHTML=`<h1>${A.tipo==='npc'?'Agente catalogado':'Agente de player'
 <section><div class="barra">Inventário</div><div class="g3">${L('Pontos de prestígio','prestigio','number')}${L('Patente','patente')}${L('Limite de itens (I a IV)','lim_itens')}${L('Limite de crédito','credito')}${L('Carga máxima','carga')}</div>${linhas('itens',12,[['n','Item'],['cat','Categoria'],['esp','Espaços']])}</section>
 <section><div class="barra">Descrição</div>${[['aparencia','Aparência'],['personalidade','Personalidade'],['historico','Histórico'],['objetivo','Objetivo']].map(([k,n])=>`<label>${n}<textarea data-p="${k}">${esc(d[k])}</textarea></label>`).join('')}</section></div>
 <div class="rodapeab"><button onclick="aba(ab-1)">‹ Anterior</button><button onclick="aba(ab+1)">Próxima ›</button></div><button onclick="print()">Exportar PDF</button><button onclick="excluirAgente('${id}')">Excluir</button>`;
-document.querySelectorAll('[data-p]').forEach(el=>el.oninput=()=>{set(A.dados,el.dataset.p,el.value);calc();agendaA()});calc();$('#abas').innerHTML=[...document.querySelectorAll('.ag .barra')].map((b,i)=>`<button onclick="aba(${i})">${b.textContent}</button>`).join('');aba(0);swipe()}
+document.querySelectorAll('[data-p]').forEach(el=>el.oninput=()=>{set(A.dados,el.dataset.p,el.value);calc();agendaA()});calc();aba(0);swipe()}
 async function listaAgentes(){const l=await q(sb.from('agentes').select().order('criado',{ascending:false}));
 const u=op()?await q(sb.from('profiles').select()):[eu],quem=id=>u.find(a=>a.id===id)?.nome||'?';
 const card=a=>`<a class="card" href="#agente/${a.id}"><h3>${esc(a.dados.nome||'Sem nome')}</h3>${esc(a.dados.classe||'Classe não definida')} ${a.dados.nex?esc(a.dados.nex)+'%':''}<br>${a.numero}${op()&&a.tipo==='player'?'<br>Jogador: '+esc(quem(a.dono)):''}</a>`;
