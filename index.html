@@ -211,19 +211,26 @@ $('#def').textContent=10+n('agi')+(+d.def_equip||0)+(+d.def_outros||0)}
 const agendaA=()=>{clearTimeout(timerA);timerA=setTimeout(flushA,800);if($('#salvo'))$('#salvo').textContent=' alterações pendentes'};
 function flushA(){if(!timerA)return filaA;clearTimeout(timerA);timerA=0;const{id,dados}=A;
 return filaA=filaA.then(async()=>{await q(sb.from('agentes').update({dados}).eq('id',id).select().single());if($('#salvo'))$('#salvo').textContent=' salvo'}).catch(()=>{})}
+let ab=0;
+const passo=p=>`<div class="passo"><button type="button" aria-label="Diminuir" onclick="mexe('${p}',-1)">−</button>${inp(p,'number')}<button type="button" aria-label="Aumentar" onclick="mexe('${p}',1)">+</button></div>`;
+function mexe(p,d){const el=document.querySelector(`[data-p="${p}"]`);el.value=(+el.value||0)+d;el.dispatchEvent(new Event('input'));navigator.vibrate?.(8)}
+function aba(i){const ss=document.querySelectorAll('.ag section');ab=Math.max(0,Math.min(ss.length-1,i));ss.forEach((x,j)=>x.classList.toggle('on',j===ab));
+document.querySelectorAll('.abas button').forEach((b,j)=>{b.classList.toggle('on',j===ab);if(j===ab)b.scrollIntoView({inline:'center',block:'nearest'})});scrollTo({top:0})}
+function swipe(){let x,y;const el=$('.ag');el.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+el.addEventListener('touchend',e=>{if(e.target.closest('input,textarea,select'))return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>70&&Math.abs(dy)<50)aba(ab+(dx<0?1:-1))},{passive:true})}
 async function fichaAgente(id){A=await q(sb.from('agentes').select().eq('id',id).single());const d=A.dados;
-$('#app').innerHTML=`<h1>${A.tipo==='npc'?'Agente catalogado':'Agente de player'} ${A.numero}</h1><small id="salvo"></small><div class="ag">
+$('#app').innerHTML=`<h1>${A.tipo==='npc'?'Agente catalogado':'Agente de player'} ${A.numero}</h1><small id="salvo"></small><div class="abas" id="abas"></div><div class="ag">
 <section><div class="barra">Personagem</div><div class="g3">${L('Nome','nome')}${L('Jogador','jogador')}${L('Origem','origem')}${L('Classe','classe')}${L('NEX (%)','nex','number')}${L('Deslocamento','desl')}${L('PE por rodada','pe_rodada','number')}</div></section>
-<section><div class="barra">Atributos</div><div class="g5">${AT.map(a=>L(a.toUpperCase(),'atrib.'+a,'number','atr')).join('')}</div></section>
-<section><div class="barra">Vida, esforço, sanidade e defesa</div><div class="g3">${[['PV','pv'],['PE','pe'],['SAN','san']].map(([n,k])=>`<div>${n} (atual / máx.)<div class="lin" style="--c:2">${inp(k,'number')}${inp(k+'m','number')}</div></div>`).join('')}</div>
+<section><div class="barra">Atributos</div><div class="g5">${AT.map(a=>`<div class="atr">${a.toUpperCase()}${passo('atrib.'+a)}</div>`).join('')}</div></section>
+<section><div class="barra">Status</div><div class="g3">${[['PV','pv'],['PE','pe'],['SAN','san']].map(([n,k])=>`<div>${n} (atual / máx.)<div class="lin" style="--c:2">${passo(k)}${passo(k+'m')}</div></div>`).join('')}</div>
 <div class="g3"><div>Defesa <b id="def"></b> = 10 + AGI + <div class="lin" style="--c:2">${inp('def_equip','number','Equip.')}${inp('def_outros','number','Outros')}</div></div>${L('Proteção','protecao')}${L('Resistências','resistencias')}</div></section>
 <section><div class="barra">Perícias</div>${PER.map(linhaPer).join('')}<small>+ penalidade de carga · * somente treinada · 2↓ = rola 2d20 e fica o pior</small></section>
 <section><div class="barra">Ataques</div>${linhas('ataques',5,[['arma','Arma'],['teste','Teste'],['dano','Dano'],['crit','Crítico / alcance / especial']])}</section>
 <section><div class="barra">Habilidades e rituais</div>${L('DT de rituais','dt','number')}${linhas('habilidades',10,[['nome','Nome'],['custo','Custo'],['pag','Pág.'],['desc','Descritivo']])}</section>
 <section><div class="barra">Inventário</div><div class="g3">${L('Pontos de prestígio','prestigio','number')}${L('Patente','patente')}${L('Limite de itens (I a IV)','lim_itens')}${L('Limite de crédito','credito')}${L('Carga máxima','carga')}</div>${linhas('itens',12,[['n','Item'],['cat','Categoria'],['esp','Espaços']])}</section>
 <section><div class="barra">Descrição</div>${[['aparencia','Aparência'],['personalidade','Personalidade'],['historico','Histórico'],['objetivo','Objetivo']].map(([k,n])=>`<label>${n}<textarea data-p="${k}">${esc(d[k])}</textarea></label>`).join('')}</section></div>
-<button onclick="print()">Exportar PDF</button><button onclick="excluirAgente('${id}')">Excluir</button>`;
-document.querySelectorAll('[data-p]').forEach(el=>el.oninput=()=>{set(A.dados,el.dataset.p,el.value);calc();agendaA()});calc()}
+<div class="rodapeab"><button onclick="aba(ab-1)">‹ Anterior</button><button onclick="aba(ab+1)">Próxima ›</button></div><button onclick="print()">Exportar PDF</button><button onclick="excluirAgente('${id}')">Excluir</button>`;
+document.querySelectorAll('[data-p]').forEach(el=>el.oninput=()=>{set(A.dados,el.dataset.p,el.value);calc();agendaA()});calc();$('#abas').innerHTML=[...document.querySelectorAll('.ag .barra')].map((b,i)=>`<button onclick="aba(${i})">${b.textContent}</button>`).join('');aba(0);swipe()}
 async function listaAgentes(){const l=await q(sb.from('agentes').select().order('criado',{ascending:false}));
 const u=op()?await q(sb.from('profiles').select()):[eu],quem=id=>u.find(a=>a.id===id)?.nome||'?';
 const card=a=>`<a class="card" href="#agente/${a.id}"><h3>${esc(a.dados.nome||'Sem nome')}</h3>${esc(a.dados.classe||'Classe não definida')} ${a.dados.nex?esc(a.dados.nex)+'%':''}<br>${a.numero}${op()&&a.tipo==='player'?'<br>Jogador: '+esc(quem(a.dono)):''}</a>`;
