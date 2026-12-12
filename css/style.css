@@ -6,6 +6,11 @@
     14px/1.6 "IBM Plex Mono",
     monospace;
 }
+
+.cool-background {
+  background-image: url('imgs/livroDeRegras.svg');
+}
+
 h1,
 h2,
 h3 {

@@ -1,6 +1,5 @@
 afazeres
-refatorar o codigo
-remover o sql 
+refatorar o codigo 
 adicionar javascript parar as funcionalidades
 adicionar css para aparencia 
 fazer login no firebase e sincronizar os dados 
