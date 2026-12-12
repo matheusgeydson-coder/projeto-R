@@ -481,11 +481,13 @@ body:has(.entrada)::before {
   font: 20px "Special Elite";
   color: #2b3a67;
 }
+
 @media (prefers-reduced-motion) {
   .cursor {
     animation: none;
   }
 }
+
 @media print {
   .ag {
     display: block !important;
@@ -525,3 +527,9 @@ body:has(.entrada)::before {
     margin: 0;
   }
 }
+
+// Atalho flutuante - Ficha de Personagem
+
+.ficha-botao-canto { position: fixed; z-index: 40; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid rgba(255,209,102,.48); border-radius: 50%; background: rgba(15,29,56,.94); color: #ffe29a; box-shadow: 0 8px 26px rgba(0,0,0,.4); transition: transform .18s ease, background .18s ease; }
+.ficha-botao-canto:hover { transform: translateY(-3px); background: #20365d; }
+.ficha-botao-canto svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
