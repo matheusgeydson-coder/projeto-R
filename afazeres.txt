@@ -1,0 +1,6 @@
+afazeres
+refatorar o codigo
+remover o sql 
+adicionar javascript parar as funcionalidades
+adicionar css para aparencia 
+fazer login no firebase e sincronizar os dados 
