@@ -1,6 +1,7 @@
 ﻿// Inicialização do aplicativo e composição das telas.
 let sb, LOCAL, $;
 let ST, AM, E, AT, PER;
+let authView, shellView, characterView, agentView, escapeHtml, imageTemplate;
       // Encerra a sessão atual após concluir gravações pendentes.
       async function trocar() {
         await flush();
@@ -11,11 +12,8 @@ let ST, AM, E, AT, PER;
       }
 
       // Utilitários comuns: escapam HTML, mostram avisos e tratam erros de backend.
-      const esc = (v) =>
-        String(v ?? "").replace(
-          /[&<>"']/g,
-          (c) => "&#" + c.charCodeAt(0) + ";",
-        );
+      // Mantém o nome curto usado pelo código de tela legado; implementação fica no módulo de views.
+      const esc = (v) => escapeHtml(v);
       let eu,
         grupos = [],
         P,
@@ -60,22 +58,13 @@ let ST, AM, E, AT, PER;
       }
       const img = async (p) => {
         const u = await url(p);
-        return u ? `<img src="${esc(u)}" alt="Retrato">` : "";
+        return imageTemplate(u, "Retrato");
       };
 
-      const LOGO =
-        '<img src="imgs/logo-ordo.png" alt="Ordo Realitas" class="emblema">';
       // Exibe o formulário inicial quando não existe sessão autenticada.
       function login() {
         $("#nav").innerHTML = "";
-        $("#app").innerHTML = `<div class="entrada"><div class="painel">
-<div class="logo">${LOGO}</div><h1>ORDO REALITAS</h1><p class="sub">Arquivo de Catalogação Paranormal</p>
-<div class="selo">Acesso restrito</div>
-<p class="boot">> Sistema de registros sigiloso<br>> Identifique-se para continuar<span class="cursor">_</span></p>
-<label>Nome do agente<input id="n" maxlength="60" autocomplete="off" placeholder="Digite seu nome" onkeydown="if(event.key==='Enter')entrar()"></label>
-<button class="pri" onclick="entrar()">Entrar como Player</button><button class="sec" onclick="entrar(true)">Acesso do Mestre</button>
-${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>' : ""}
-<p class="nota">Conexão monitorada · Nível de acesso: classificado</p></div></div>`;
+        $("#app").innerHTML = authView.loginTemplate({ local: LOCAL });
       }
       async function entrar(mestre) {
         const nome = mestre ? "Mestre" : $("#n").value.trim();
@@ -103,15 +92,16 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
           data: { session },
         } = await sb.auth.getSession();
         if (!session) return login();
-        $("#app").innerHTML =
-          '<p>Digitalizando arquivos…</p><div class="scan"></div>';
+        $("#app").innerHTML = shellView.loadingTemplate();
         eu = await q(
           sb.from("profiles").select().eq("id", session.user.id).single(),
         );
         grupos = await q(sb.from("grupos").select().order("id"));
         if (v !== vez) return;
-        $("#nav").innerHTML =
-          `<a href="#">Terminal</a><a href="#novo">Criar personagem</a><a href="#registros">Meus registros</a><a href="#agentes">Agentes</a>${op() ? '<a href="#central">Central de Inteligência</a><a href="#usuarios">Usuários</a><a href="#grupos">Grupos</a>' : ""}${LOCAL ? '<a href="javascript:trocar()">Trocar perfil</a>' : ""}`;
+        $("#nav").innerHTML = shellView.navigationTemplate({
+          operator: op(),
+          local: LOCAL,
+        });
         const [r, id] = location.hash.slice(1).split("/");
         if (r === "novo") {
           const p = await q(
@@ -129,21 +119,16 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
         else if (r === "central" && op()) central();
         else if (r === "usuarios" && op()) {
           const u = await q(sb.from("profiles").select().order("nome"));
-          $("#app").innerHTML =
-            "<h1>Usuários</h1>" +
-            u
-              .map(
-                (x) =>
-                  `<p><a href="#usuario/${x.id}">${esc(x.nome || x.email)}</a> (código ${x.id.slice(0, 8)}, ${x.role})</p>`,
-              )
-              .join("");
+          $("#app").innerHTML = shellView.usersTemplate(u);
         } else if (r === "usuario" && op()) {
           const u = await q(sb.from("profiles").select().eq("id", id).single());
           lista(id, "Registros de " + (u.nome || u.email));
         } else if (r === "grupos" && op()) telaGrupos();
         else
-          $("#app").innerHTML =
-            `<div class="selo">Acesso autorizado</div><h1>Terminal de catalogação</h1><p>${esc(eu.nome || eu.email)}, credencial de ${eu.role}, código ${eu.id.slice(0, 8)}. Todo indivíduo ligado ao ocultismo deve ser registrado.</p><div class="grade"><a class="card" href="#novo">Catalogar indivíduo</a><a class="card" href="#registros">Consultar meus registros</a><a class="card" href="#agentes">Fichas de agentes</a>${op() ? '<a class="card" href="#central">Abrir Central de Inteligência</a>' : ""}</div>`;
+          $("#app").innerHTML = shellView.terminalTemplate({
+            user: eu,
+            operator: op(),
+          });
       }
 
       // Personagens: cartões, listagens, central, editor, ficha e moderação.
@@ -151,9 +136,12 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
         return (
           await Promise.all(
             l.map(async (p) => {
-              const g = grupo(p.grupo_id),
-                d = p.dados;
-              return `<a class="card" style="--c:${esc(g.cor)}" href="#ficha/${p.id}">${await img(d.foto)}<h3>${esc(d.nome || "Sem nome")}</h3>${esc(d.codinome)}<br>${esc(g.simbolo)} ${esc(g.nome)}<br>${p.numero}<br><b>${ST[p.status]}</b></a>`;
+              return characterView.characterCardTemplate({
+                person: p,
+                group: grupo(p.grupo_id),
+                statusLabel: ST[p.status],
+                portrait: await img(p.dados.foto),
+              });
             }),
           )
         ).join("");
@@ -166,12 +154,15 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
             .eq("dono", dono)
             .order("criado", { ascending: false }),
         );
-        let h = `<h1>${esc(titulo)}</h1>`;
+        const sections = [];
         for (const s in ST) {
           const x = l.filter((p) => p.status === s);
-          h += `<h2>${ST[s]} (${x.length})</h2><div class="grade">${await cartoes(x)}</div>`;
+          sections.push({ label: ST[s], count: x.length, cards: await cartoes(x) });
         }
-        $("#app").innerHTML = h;
+        $("#app").innerHTML = characterView.characterListTemplate({
+          title: titulo,
+          sections,
+        });
       }
 
       async function central() {
@@ -195,22 +186,21 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
           const x = u.find((a) => a.id === id);
           return x ? x.nome || x.email : "?";
         };
-        const sel = (id, n, o) =>
-          `<select id="${id}" aria-label="${n}"><option value="">${n}</option>${o.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select>`;
-        $("#app").innerHTML =
-          `<h1>Central de Inteligência</h1><input id="b" placeholder="Nome, codinome ou número">${sel(
-            "fg",
-            "Todos os grupos",
-            grupos.map((g) => [g.id, g.nome]),
-          )}${sel(
-            "fa",
-            "Todas as ameaças",
-            AM.map((a) => [a, a]),
-          )}${sel("fs", "Todos os status", Object.entries(ST))}${sel(
-            "fu",
-            "Todos os usuários",
-            u.map((x) => [x.id, x.nome || x.email]),
-          )}<div id="res" class="grade"></div><h2>Histórico de alterações</h2>${hist.map((h) => `<p>${new Date(h.criado).toLocaleString("pt-BR")}: ${h.numero}, ${esc(h.acao)} (${esc(quem(h.autor))})</p>`).join("")}`;
+        const history = hist
+          .map((item) => shellView.historyItemTemplate({
+            date: new Date(item.criado).toLocaleString("pt-BR"),
+            number: item.numero,
+            action: item.acao,
+            author: quem(item.autor),
+          }))
+          .join("");
+        $("#app").innerHTML = shellView.intelligenceCenterTemplate({
+          groups: grupos.map((group) => [group.id, group.nome]),
+          threats: AM.map((threat) => [threat, threat]),
+          statuses: Object.entries(ST),
+          users: u.map((user) => [user.id, user.nome || user.email]),
+          history,
+        });
         let n = 0;
         const filtra = async () => {
           const t = $("#b").value.toLowerCase(),
@@ -243,28 +233,24 @@ ${LOCAL ? '<p class="nota">Modo de teste: dados salvos só neste navegador.</p>'
 
       function campo({ k, n, t, o }) {
         const v = val(k) ?? "";
-        let c;
-        if (t === "area") c = `<textarea data-k="${k}">${esc(v)}</textarea>`;
-        else if (t === "select" || t === "grupo") {
-          const l =
-            t === "grupo"
-              ? grupos.map((g) => [
-                  g.id,
-                  g.simbolo + " " + g.nome + ": " + g.descricao,
-                ])
-              : o.map((x) => [x, x]);
-          c = `<select data-k="${k}"><option value="">Selecione</option>${l.map(([a, b]) => `<option value="${a}" ${a == v ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
-        } else if (t.startsWith("foto"))
-          c = `<input type="file" accept="image/png,image/jpeg,image/webp" ${t === "fotos" ? "multiple" : ""} onchange="envia(this,'${k}')"><small>${[].concat(v || []).length} imagem(ns) anexada(s)</small>`;
-        else c = `<input type="${t}" data-k="${k}" value="${esc(v)}">`;
-        return `<label>${n}${c}</label>`;
+        return characterView.characterFieldTemplate({
+          field: { k, n, t, o },
+          value: v,
+          groups,
+        });
       }
       // Monta o formulário de personagem e liga os campos ao salvamento automático.
       async function editor() {
         const fim = etapa === E.length;
-        $("#app").innerHTML =
-          `<h1>Registro ${P.numero}</h1>${[...E.map((e) => e[0]), "Revisão"].map((n, i) => `<button class="${i === etapa ? "on" : ""}" onclick="ir(${i})">${i + 1}. ${n}</button>`).join("")}<small id="salvo"></small><div id="corpo" class="${fim ? "" : "form"}">${fim ? await documento(P) : E[etapa][1].map(campo).join("")}</div>
-${etapa ? `<button onclick="ir(${etapa - 1})">Voltar</button>` : ""}${fim ? `<button onclick="salvarSair()">${op() ? "Salvar" : "Salvar sem enviar"}</button>${P.status !== "pendente" && P.dono === eu.id ? '<button onclick="enviar()">Enviar para registro</button>' : ""}` : `<button onclick="ir(${etapa + 1})">Avançar</button>`}`;
+        const body = fim ? await documento(P) : E[etapa][1].map(campo).join("");
+        $("#app").innerHTML = characterView.characterEditorTemplate({
+          person: P,
+          step: etapa,
+          steps: E.map(([title]) => title),
+          body,
+          operator: op(),
+          canSubmit: P.dono === eu.id,
+        });
         document.querySelectorAll("[data-k]").forEach(
           (el) =>
             (el.oninput = () => {
@@ -349,47 +335,50 @@ ${etapa ? `<button onclick="ir(${etapa - 1})">Voltar</button>` : ""}${fim ? `<bu
 
       async function documento(p) {
         const g = grupo(p.grupo_id),
-          d = p.dados,
-          nivel = AM.indexOf(p.ameaca) + 1;
-        const dado = (n, v) =>
-          v ? `<div><dt>${n}</dt><dd>${esc(v)}</dd></div>` : "";
-        const parte = (titulo, lista) => {
-          const h = lista
-            .filter(([k]) => d[k])
-            .map(([k, n]) => `<h4>${n}</h4><p>${esc(d[k])}</p>`)
-            .join("");
-          return h ? `<section><h3>${titulo}</h3>${h}</section>` : "";
-        };
+          d = p.dados;
         const textosDe = (i) =>
           E[i][1].filter((c) => c.t === "area").map((c) => [c.k, c.n]);
         const galeria = (await Promise.all((d.galeria || []).map(img))).join(
           "",
         );
-        return `<article class="doc" style="--g:${esc(g.cor)}">
-<header><span>${esc(g.simbolo)} ${esc(g.nome)}</span><span>${p.numero}</span></header>
-<div class="topo"><figure>${(await img(d.foto)) || "<div>Sem retrato</div>"}</figure>
-<div><div class="selo">Confidencial</div><h2>${esc(d.nome || "Indivíduo não identificado")}</h2>${d.codinome ? `<p class="apelido">“${esc(d.codinome)}”</p>` : ""}
-<dl>${dado("Idade", d.idade)}${dado("Origem", d.origem)}${dado("Altura", d.altura)}${dado("Classe", d.classe)}${dado("Elemento", d.elemento)}${dado("NEX", d.nex && d.nex + "%")}${dado("Classificação", d.classificacao)}${dado("Paradeiro", d.paradeiro)}${dado("Status", ST[p.status])}</dl></div></div>
-<div class="ameaca">Ameaça: <b>${esc(p.ameaca || "não avaliada")}</b><div>${AM.map((a, i) => `<i class="${i < nivel ? "cheio" : ""}"></i>`).join("")}</div></div>
-${parte("Registro criminal", textosDe(4))}${parte("Capacidades paranormais", textosDe(3))}${parte("Histórico", textosDe(2))}${parte("Aparência", textosDe(1))}
-${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${galeria}</div></section>` : ""}${p.agente ? `<div class="rodape">Relatório redigido por<br><b>${esc(p.agente)}</b></div>` : ""}</article>`;
+        const sections = [
+          ["Registro criminal", 4],
+          ["Capacidades paranormais", 3],
+          ["Histórico", 2],
+          ["Aparência", 1],
+        ].map(([title, index]) => ({
+          title,
+          fields: textosDe(index).map(([key, label]) => ({ key, label })),
+        }));
+        return characterView.characterDocumentTemplate({
+          person: p,
+          group: g,
+          threatLevels: AM,
+          statuses: ST,
+          sections,
+          portrait: await img(d.foto),
+          gallery: galeria,
+        });
       }
       // Mostra os detalhes de um personagem, observações e ações permitidas.
       async function ficha(id) {
         const p = await q(
           sb.from("personagens").select().eq("id", id).single(),
         );
-        let h =
-          (await documento(p)) +
-          `<button onclick="print()">Exportar PDF</button>`;
-        if (pode(p))
-          h += `<button onclick="etapa=0;location.hash='editar/${id}'">Editar</button><button onclick="excluir('${id}')">Excluir</button>`;
+        let h = (await documento(p)) + characterView.characterActionsTemplate({
+          person: p,
+          canEdit: pode(p),
+        });
         if (op()) {
           const [u, obs] = await Promise.all([
             q(sb.from("profiles").select().eq("id", p.dono).single()),
             q(sb.from("observacoes").select().eq("personagem", id).order("id")),
           ]);
-          h += `<section class="adm"><h2>Administração</h2><label>Agente redator do relatório<input id="agente" maxlength="80" value="${esc(p.agente)}"></label><button onclick="salvaAgente('${id}')">Salvar agente</button><p>Conta responsável: <a href="#usuario/${u.id}">${esc(u.nome || u.email)}</a></p>${["aprovado", "rejeitado", "arquivado"].map((s) => `<button onclick="status('${id}','${s}')">${{ aprovado: "Aprovar", rejeitado: "Rejeitar", arquivado: "Arquivar" }[s]}</button>`).join("")}${obs.map((o) => `<p>${esc(o.texto)}</p>`).join("")}<label>Observação administrativa (visível só a operadores)<textarea id="obs"></textarea></label><button onclick="anotar('${id}')">Adicionar observação</button></section>`;
+          h += characterView.characterAdminTemplate({
+            person: p,
+            user: u,
+            observations: obs,
+          });
         }
         $("#app").innerHTML = h;
       }
@@ -433,15 +422,7 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
 
       // Renderiza a administração dos grupos disponíveis para os personagens.
       function telaGrupos() {
-        $("#app").innerHTML =
-          '<h1>Grupos</h1><div class="grade">' +
-          grupos
-            .map(
-              (g) =>
-                `<div class="card" style="--c:${esc(g.cor)}">${["nome", "simbolo", "cor", "descricao"].map((k) => `<label>${{ nome: "Nome", simbolo: "Símbolo", cor: "Cor", descricao: "Descrição" }[k]}<input id="${k}${g.id}" type="${k === "cor" ? "color" : "text"}" value="${esc(g[k])}"></label>`).join("")}<button onclick="salvaGrupo(${g.id})">Salvar grupo</button></div>`,
-            )
-            .join("") +
-          "</div>";
+        $("#app").innerHTML = characterView.groupCardsTemplate(grupos);
       }
       async function salvaGrupo(id) {
         const d = {};
@@ -452,6 +433,8 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
         rota();
       }
       // ---- AGENTES (ficha jogável) ----
+      // Estado temporário e fila de gravação da ficha de agente.
+      let A, timerA = 0, filaA = Promise.resolve();
       const get = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
       // Agentes: auxiliares da ficha, cálculos automáticos, autosalvamento e navegação por abas.
       function set(o, p, v) {
@@ -462,22 +445,39 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
         o[ks.at(-1)] = v;
       }
       const inp = (p, t = "text", ph = "") =>
-        `<input data-p="${p}" type="${t}" placeholder="${ph}" value="${esc(get(A.dados, p))}">`;
+        agentView.agentInputTemplate({
+          path: p,
+          type: t,
+          placeholder: ph,
+          value: get(A.dados, p),
+        });
       const L = (n, p, t, c = "") =>
-        `<label class="${c}">${n}${inp(p, t)}</label>`;
+        agentView.agentLabelTemplate({
+          label: n,
+          className: c,
+          input: inp(p, t),
+        });
       const linhas = (p, n, cols) =>
-        Array.from(
-          { length: n },
-          (_, i) =>
-            `<div class="lin" style="--c:${cols.length}">${cols.map(([k, ph]) => inp(`${p}.${i}.${k}`, "text", ph)).join("")}</div>`,
-        ).join("");
+        agentView.agentRowsTemplate(
+          Array.from({ length: n }, (_, i) =>
+            cols.map(([key, placeholder]) =>
+              inp(`${p}.${i}.${key}`, "text", placeholder),
+            ),
+          ),
+        );
       const linhaPer = ([nm, at, fl]) => {
         const k = nm
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, ""),
           t = get(A.dados, "pericias." + k + ".t");
-        return `<div class="per" data-r="${k},${at}"><span>${nm}${fl & 2 ? "*" : ""}${fl & 1 ? "+" : ""}</span><b>${at.toUpperCase()}</b><select data-p="pericias.${k}.t">${["Destreinado", "Treinado +5", "Veterano +10", "Expert +15"].map((x, i) => `<option value="${i * 5}" ${t == i * 5 ? "selected" : ""}>${x}</option>`).join("")}</select>${inp("pericias." + k + ".o", "number", "Outros")}<output></output></div>`;
+        return agentView.skillRowTemplate({
+          name: k,
+          attribute: at,
+          flags: fl,
+          trained: t,
+          otherInput: inp("pericias." + k + ".o", "number", "Outros"),
+        });
       };
       function calc() {
         const d = A.dados,
@@ -519,7 +519,7 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
       }
       let ab = 0;
       const passo = (p) =>
-        `<div class="passo"><button type="button" aria-label="Diminuir" onclick="mexe('${p}',-1)">−</button>${inp(p, "number")}<button type="button" aria-label="Aumentar" onclick="mexe('${p}',1)">+</button></div>`;
+        agentView.agentStepTemplate({ path: p, input: inp(p, "number") });
       function mexe(p, d) {
         const el = document.querySelector(`[data-p="${p}"]`);
         el.value = (+el.value || 0) + d;
@@ -542,12 +542,11 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
           bs = document.querySelectorAll(".ag .barra");
         ab = Math.max(0, Math.min(g.length - 1, i));
         ss.forEach((x, j) => x.classList.toggle("on", g[ab].includes(j)));
-        $("#abas").innerHTML = g
-          .map(
-            (x, k) =>
-              `<button class="${k === ab ? "on" : ""}" onclick="aba(${k})">${x.length > 1 ? "Ficha" : bs[x[0]].textContent}</button>`,
-          )
-          .join("");
+        $("#abas").innerHTML = agentView.agentTabsTemplate(
+          g,
+          ab,
+          [...bs].map((bar) => bar.textContent),
+        );
         $("#abas .on").scrollIntoView({ inline: "center", block: "nearest" });
         scrollTo({ top: 0 });
       }
@@ -579,59 +578,52 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
       async function fichaAgente(id) {
         A = await q(sb.from("agentes").select().eq("id", id).single());
         const d = A.dados;
-        $("#app").innerHTML =
-          `<h1>${A.tipo === "npc" ? "Agente catalogado" : "Agente de player"} ${A.numero}</h1><small id="salvo"></small><div class="abas" id="abas"></div><div class="ag">
-<section><div class="barra">Personagem</div><div class="g3">${L("Nome", "nome")}${L("Jogador", "jogador")}${L("Origem", "origem")}${L("Classe", "classe")}${L("NEX (%)", "nex", "number")}${L("Deslocamento", "desl")}${L("PE por rodada", "pe_rodada", "number")}</div></section>
-<section><div class="barra">Atributos</div><div class="g5">${AT.map((a) => `<div class="atr">${a.toUpperCase()}${passo("atrib." + a)}</div>`).join("")}</div></section>
-<section><div class="barra">Status</div><div class="g3">${[
-            ["PV", "pv"],
-            ["PE", "pe"],
-            ["SAN", "san"],
-          ]
-            .map(
-              ([n, k]) =>
-                `<div>${n} (atual / máx.)<div class="lin" style="--c:2">${passo(k)}${passo(k + "m")}</div></div>`,
-            )
-            .join("")}</div>
-<div class="g3"><div>Defesa <b id="def"></b> = 10 + AGI + <div class="lin" style="--c:2">${inp("def_equip", "number", "Equip.")}${inp("def_outros", "number", "Outros")}</div></div>${L("Proteção", "protecao")}${L("Resistências", "resistencias")}</div></section>
-<section><div class="barra">Perícias</div>${PER.map(linhaPer).join("")}<small>+ penalidade de carga · * somente treinada · 2↓ = rola 2d20 e fica o pior</small></section>
-<section><div class="barra">Ataques</div>${linhas("ataques", 5, [
-            ["arma", "Arma"],
-            ["teste", "Teste"],
-            ["dano", "Dano"],
-            ["crit", "Crítico / alcance / especial"],
-          ])}</section>
-<section><div class="barra">Habilidades e rituais</div>${L("DT de rituais", "dt", "number")}${linhas(
-            "habilidades",
-            10,
-            [
-              ["nome", "Nome"],
-              ["custo", "Custo"],
-              ["pag", "Pág."],
-              ["desc", "Descritivo"],
-            ],
-          )}</section>
-<section><div class="barra">Inventário</div><div class="g3">${L("Pontos de prestígio", "prestigio", "number")}${L("Patente", "patente")}${L("Limite de itens (I a IV)", "lim_itens")}${L("Limite de crédito", "credito")}${L("Carga máxima", "carga")}</div>${linhas(
-            "itens",
-            12,
-            [
-              ["n", "Item"],
-              ["cat", "Categoria"],
-              ["esp", "Espaços"],
-            ],
-          )}</section>
-<section><div class="barra">Descrição</div>${[
-            ["aparencia", "Aparência"],
-            ["personalidade", "Personalidade"],
-            ["historico", "Histórico"],
-            ["objetivo", "Objetivo"],
-          ]
-            .map(
-              ([k, n]) =>
-                `<label>${n}<textarea data-p="${k}">${esc(d[k])}</textarea></label>`,
-            )
-            .join("")}</section></div>
-<div class="rodapeab"><button onclick="aba(ab-1)">‹ Anterior</button><button onclick="aba(ab+1)">Próxima ›</button></div><button onclick="print()">Exportar PDF</button><button onclick="excluirAgente('${id}')">Excluir</button>`;
+        const description = agentView.agentDescriptionTemplate([
+          ["aparencia", "Aparência"],
+          ["personalidade", "Personalidade"],
+          ["historico", "Histórico"],
+          ["objetivo", "Objetivo"],
+        ].map(([key, label]) => ({ key, label, value: d[key] })));
+        $("#app").innerHTML = agentView.agentSheetTemplate({
+          agent: A,
+          character: [
+            L("Nome", "nome"),
+            L("Jogador", "jogador"),
+            L("Origem", "origem"),
+            L("Classe", "classe"),
+            L("NEX (%)", "nex", "number"),
+            L("Deslocamento", "desl"),
+            L("PE por rodada", "pe_rodada", "number"),
+          ].join(""),
+          attributes: AT.map((attribute) => agentView.agentAttributeTemplate({
+            name: attribute,
+            step: passo("atrib." + attribute),
+          })).join(""),
+          status: agentView.agentStatusTemplate({
+            entries: [["PV", "pv"], ["PE", "pe"], ["SAN", "san"]],
+            step: passo,
+          }),
+          defense: agentView.agentDefenseTemplate({
+            equipment: inp("def_equip", "number", "Equip."),
+            other: inp("def_outros", "number", "Outros"),
+            protection: L("Proteção", "protecao"),
+            resistance: L("Resistências", "resistencias"),
+          }),
+          skills: PER.map(linhaPer).join(""),
+          attacks: linhas("ataques", 5, [["arma", "Arma"], ["teste", "Teste"], ["dano", "Dano"], ["crit", "Crítico / alcance / especial"]]),
+          rituals: `${L("DT de rituais", "dt", "number")}${linhas("habilidades", 10, [["nome", "Nome"], ["custo", "Custo"], ["pag", "Pág."], ["desc", "Descritivo"]])}`,
+          inventory: agentView.agentInventoryTemplate({
+            statistics: [
+              L("Pontos de prestígio", "prestigio", "number"),
+              L("Patente", "patente"),
+              L("Limite de itens (I a IV)", "lim_itens"),
+              L("Limite de crédito", "credito"),
+              L("Carga máxima", "carga"),
+            ].join(""),
+            rows: linhas("itens", 12, [["n", "Item"], ["cat", "Categoria"], ["esp", "Espaços"]]),
+          }),
+          description,
+        });
         document.querySelectorAll("[data-p]").forEach(
           (el) =>
             (el.oninput = () => {
@@ -648,24 +640,12 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
         const l = await q(
           sb.from("agentes").select().order("criado", { ascending: false }),
         );
-        const u = op() ? await q(sb.from("profiles").select()) : [eu],
-          quem = (id) => u.find((a) => a.id === id)?.nome || "?";
-        const card = (a) =>
-          `<a class="card" href="#agente/${a.id}"><h3>${esc(a.dados.nome || "Sem nome")}</h3>${esc(a.dados.classe || "Classe não definida")} ${a.dados.nex ? esc(a.dados.nex) + "%" : ""}<br>${a.numero}${op() && a.tipo === "player" ? "<br>Jogador: " + esc(quem(a.dono)) : ""}</a>`;
-        const sec = (t, x) =>
-          `<h2>${t} (${x.length})</h2><div class="grade">${x.map(card).join("")}</div>`;
-        $("#app").innerHTML =
-          `<h1>Agentes</h1><button onclick="novoAgente()">Novo agente${op() ? " catalogado" : ""}</button>` +
-          (op()
-            ? sec(
-                "Agentes catalogados",
-                l.filter((a) => a.tipo === "npc"),
-              ) +
-              sec(
-                "Agentes dos players",
-                l.filter((a) => a.tipo === "player"),
-              )
-            : sec("Meus agentes", l));
+        const profiles = op() ? await q(sb.from("profiles").select()) : [eu];
+        $("#app").innerHTML = agentView.agentListTemplate({
+          agents: l,
+          operator: op(),
+          profiles,
+        });
       }
       async function novoAgente() {
         const a = await q(
@@ -685,12 +665,26 @@ ${galeria ? `<section><h3>Evidências fotográficas</h3><div class="grade">${gal
       }
       // O roteador acompanha #rotas; o carregamento inicial espera backend e configurações.
       onhashchange = rota;
-      Promise.all([import("./backend.js"), import("./config.js")])
-        .then(([backend, config]) => {
+      Promise.all([
+        import("./backend.js"),
+        import("./config.js"),
+        import("../views/html.js"),
+        import("../views/auth.js"),
+        import("../views/shell.js"),
+        import("../views/characters.js"),
+        import("../views/agents.js"),
+      ])
+        .then(([backend, config, html, auth, shell, characters, agents]) => {
           sb = backend.sb;
           LOCAL = backend.LOCAL;
           $ = backend.$;
           ({ ST, AM, E, AT, PER } = config);
+          escapeHtml = html.escapeHtml;
+          imageTemplate = html.imageTemplate;
+          authView = auth;
+          shellView = shell;
+          characterView = characters;
+          agentView = agents;
           return rota();
         })
         .catch((erro) => {

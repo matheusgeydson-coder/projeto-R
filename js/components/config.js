@@ -77,7 +77,7 @@ const textos = (a) => a.map(([k, n]) => f(k, n, "area"));
           ],
         ],
       ];
-      export const AT = ["agi", "for", "int", "pre", "vig"];
+      export const ATR = ["agi", "for", "int", "pre", "vig"];
       export const PER = [
         ["Acrobacia", "agi", 1],
         ["Adestramento", "pre", 2],
