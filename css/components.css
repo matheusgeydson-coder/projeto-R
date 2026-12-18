@@ -1,0 +1,100 @@
+/* Shared components: cards, alerts, animations and shortcuts */
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+}
+.card {
+  border: 1px solid #44423c;
+  border-top: 6px solid var(--c, #7d1a20);
+  padding: 12px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+img {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+.selo {
+  display: inline-block;
+  color: #8c1c22;
+  border: 3px double;
+  padding: 2px 14px;
+  transform: rotate(-4deg);
+  font: 20px "Special Elite";
+}
+#msg {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  background: #7d1a20;
+  padding: 10px 16px;
+}
+#msg:empty {
+  display: none;
+}
+.scan {
+  height: 2px;
+  background: #a3222b;
+  animation: s 1s infinite alternate;
+}
+@keyframes s {
+  from {
+    width: 5%;
+  }
+  to {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion) {
+  .scan {
+    animation: none;
+  }
+}
+button,
+input,
+select {
+  touch-action: manipulation;
+}
+@media (max-width: 700px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  button {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+}
+/* Floating shortcut button for character sheets. */
+
+.ficha-botao-canto {
+  position: fixed;
+  z-index: 40;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(196, 23, 0, 0.86);
+  border-radius: 50%;
+  background: rgba(50, 56, 68, 0.94);
+  color: #ffaf9b;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.ficha-botao-canto svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

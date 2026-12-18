@@ -1,5 +1,5 @@
-﻿// Acesso a dados: Supabase quando configurado e armazenamento local para desenvolvimento.
-// CONFIGURE AQUI (Supabase > Project Settings > API). Use somente a chave anon/publishable.
+// Adaptador de persistencia: Supabase remoto ou implementacao local para desenvolvimento.
+// Use somente a chave publica anon/publishable; politicas RLS devem proteger os dados remotos.
       const URL_SB = "https://SEU-PROJETO.supabase.co",
         KEY = "SUA_CHAVE_ANON";
       export const LOCAL = URL_SB.includes("SEU-PROJETO") || KEY === "SUA_CHAVE_ANON";
@@ -16,6 +16,7 @@
           grupos: [
             ["Transtornados", "◉", "#a3222b"],
             ["Ordem", "▣", "#8d8d8d"],
+            ["Luzidios", "☀", "#ffffff"],
             ["Bastidores do Anfitrião", "☾", "#6c5a9c"],
             ["Seita das Mascaras", "✠", "#a8803a"],
           ].map(([nome, simbolo, cor], i) => ({

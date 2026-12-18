@@ -1,0 +1,134 @@
+/* Agent sheet and responsive controls */
+
+.ag section {
+  border: 1px solid #44423c;
+  margin: 14px 0;
+  padding: 0 12px 12px;
+}
+.barra {
+  background: #000;
+  color: #d9d3c3;
+  font: 18px "Special Elite";
+  padding: 4px 12px;
+  margin: 0 -12px 8px;
+  border-left: 6px solid #7d1a20;
+}
+.g3,
+.g5 {
+  display: grid;
+  gap: 0 14px;
+}
+.g3 {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.g5 {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.atr input {
+  font: 26px "Special Elite";
+  text-align: center;
+}
+.per {
+  display: grid;
+  grid-template-columns: 1fr 38px 118px 64px 78px;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 0;
+  border-bottom: 1px dotted #44423c;
+}
+.lin {
+  display: grid;
+  grid-template-columns: repeat(var(--c), 1fr);
+  gap: 6px;
+  margin: 3px 0;
+}
+@media (max-width: 560px) {
+  .per {
+    grid-template-columns: 1fr 2fr 80px;
+    grid-template-areas: "n n o" "a s x";
+    row-gap: 2px;
+    padding: 8px 0;
+  }
+  .per > :nth-child(1) {
+    grid-area: n;
+  }
+  .per > :nth-child(2) {
+    grid-area: a;
+  }
+  .per > :nth-child(3) {
+    grid-area: s;
+  }
+  .per > :nth-child(4) {
+    grid-area: x;
+  }
+  .per > :nth-child(5) {
+    grid-area: o;
+    text-align: right;
+    font-weight: 600;
+  }
+}
+.abas {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  background: #101112;
+  padding: 8px 0;
+  scrollbar-width: none;
+}
+.abas button {
+  flex: none;
+  white-space: nowrap;
+  margin: 0;
+}
+.ag section {
+  display: none;
+}
+.ag section.on {
+  display: block;
+}
+.passo {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 4px;
+}
+.passo input {
+  text-align: center;
+}
+.passo button {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+}
+@media (min-width: 900px) {
+  main:has(.ag) {
+    max-width: 1180px;
+  }
+  .ag {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+    align-items: start;
+  }
+  .ag section:nth-child(-n + 3) {
+    grid-column: 1;
+  }
+  .ag section:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1/4;
+  }
+  .ag section:nth-child(n + 5) {
+    grid-column: 1/-1;
+  }
+}
+.rodapeab {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+.rodapeab button {
+  flex: 1;
+  margin: 0;
+}

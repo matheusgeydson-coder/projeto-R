@@ -1,4 +1,5 @@
-﻿// Inicialização do aplicativo e composição das telas.
+﻿// Controlador principal da SPA: roteamento, sessao, estado de edicao e telas.
+// A apresentacao e o acesso a dados ficam em modulos separados.
 let sb, LOCAL, $;
 let ST, AM, E, AT, PER;
 let authView, shellView, characterView, agentView, escapeHtml, imageTemplate;
@@ -83,7 +84,7 @@ let authView, shellView, characterView, agentView, escapeHtml, imageTemplate;
         rota();
       }
 
-      // Interpreta a rota da URL, carrega os dados comuns e seleciona a tela.
+      // Carrega o contexto compartilhado e despacha o fragmento para a tela correspondente.
       async function rota() {
         const v = ++vez;
         await flush();
@@ -663,16 +664,17 @@ let authView, shellView, characterView, agentView, escapeHtml, imageTemplate;
         aviso("Agente excluído");
         location.hash = "agentes";
       }
-      // O roteador acompanha #rotas; o carregamento inicial espera backend e configurações.
+      // Mantemos o script classico enquanto templates usarem handlers inline no escopo global.
+      // O roteador inicia depois que dependencias e configuracoes assincronas estiverem prontas.
       onhashchange = rota;
       Promise.all([
-        import("./backend.js"),
-        import("./config.js"),
-        import("../views/html.js"),
-        import("../views/auth.js"),
-        import("../views/shell.js"),
-        import("../views/characters.js"),
-        import("../views/agents.js"),
+        import("./services/backend.js"),
+        import("./config/schema.js"),
+        import("./views/html.js"),
+        import("./views/auth.js"),
+        import("./views/shell.js"),
+        import("./views/characters.js"),
+        import("./views/agents.js"),
       ])
         .then(([backend, config, html, auth, shell, characters, agents]) => {
           sb = backend.sb;
@@ -691,3 +693,4 @@ let authView, shellView, characterView, agentView, escapeHtml, imageTemplate;
           console.error("Falha ao iniciar o aplicativo:", erro);
           document.querySelector("#app").textContent = "Não foi possível iniciar. Confira a conexão e recarregue a página.";
         });
+

@@ -1,4 +1,4 @@
-﻿// Configurações declarativas dos formulários e fichas; mantidas fora da lógica das telas.
+// Metadados dos formularios: mantenha aqui opcoes e etapas, nao persistencia ou renderizacao.
 const f = (k, n, t = "text", o) => ({ k, n, t, o });
 const textos = (a) => a.map(([k, n]) => f(k, n, "area"));
       export const ST = {
@@ -108,6 +108,3 @@ const textos = (a) => a.map(([k, n]) => f(k, n, "area"));
         ["Tecnologia", "int", 2],
         ["Vontade", "pre", 0],
       ];
-      let A,
-        timerA,
-        filaA = Promise.resolve();

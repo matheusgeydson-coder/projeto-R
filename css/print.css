@@ -1,0 +1,41 @@
+/* Print and PDF export styles */
+
+@media print {
+  .ag {
+    display: block !important;
+  }
+  .abas,
+  .rodapeab {
+    display: none;
+  }
+  .ag section {
+    display: block !important;
+  }
+  .ag {
+    color: #000;
+  }
+  .ag input,
+  .ag select,
+  .ag textarea {
+    background: #fff;
+    color: #000;
+    border-color: #999;
+  }
+  .barra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  nav,
+  button,
+  #msg,
+  .adm {
+    display: none;
+  }
+  body {
+    background: #fff;
+  }
+  .doc {
+    box-shadow: none;
+    margin: 0;
+  }
+}

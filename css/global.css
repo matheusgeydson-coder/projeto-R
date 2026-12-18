@@ -1,0 +1,67 @@
+/* Global foundation: typography, navigation, layout and controls */
+
+body {
+  margin: 0;
+  background: #101112;
+  color: #d9d3c3;
+  font:
+    14px/1.6 "IBM Plex Mono",
+    monospace;
+}
+
+
+h1,
+h2,
+h3 {
+  font-family: "Special Elite", monospace;
+  font-weight: 400;
+}
+a {
+  color: inherit;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 3px double #7d1a20;
+}
+main {
+  max-width: 960px;
+  margin: auto;
+  padding: 20px;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  background: #191b1d;
+  color: inherit;
+  border: 1px solid #55524a;
+  padding: 8px;
+  box-sizing: border-box;
+}
+input,
+select,
+textarea {
+  width: 100%;
+}
+textarea {
+  min-height: 110px;
+}
+button {
+  cursor: pointer;
+  margin: 4px 4px 4px 0;
+}
+button:hover,
+.on {
+  background: #7d1a20;
+}
+:focus-visible {
+  outline: 2px solid #d9d3c3;
+}
+label {
+  display: block;
+  margin: 12px 0;
+}
